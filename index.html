@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Merger — ТОВ «АК АРТ-БУД»</title>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --brand:     #cfd757;
+    --brand-dk:  #a8b030;
+    --brand-lt:  #edf2a0;
+    --black:     #1a1a18;
+    --gray1:     #3a3a36;
+    --gray2:     #6b6b65;
+    --gray3:     #a8a89e;
+    --gray4:     #e4e4de;
+    --gray5:     #f4f4ef;
+    --white:     #ffffff;
+    --radius:    8px;
+    --radius-lg: 14px;
+    --success-bg: #eaf3de;
+    --success:    #3b6d11;
+    --error-bg:   #fcebeb;
+    --error:      #a32d2d;
+  }
+
+  body {
+    font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+    background: var(--gray5);
+    color: var(--black);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--brand);
+    padding: 0 2.5rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 3px solid var(--brand-dk);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+  }
+
+  /* SVG logo mark — letter "a" recreated from brand */
+  .logo-mark {
+    width: 36px;
+    height: 36px;
+    background: var(--black);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .logo-mark svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .logo-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+
+  .logo-main {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--black);
+    letter-spacing: 0.5px;
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--gray1);
+    letter-spacing: 0.3px;
+    opacity: 0.75;
+  }
+
+  .topbar-tool {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gray1);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  /* ── MAIN ── */
+  main {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 3rem 1rem 4rem;
+  }
+
+  .card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--gray4);
+    width: 100%;
+    max-width: 560px;
+    overflow: hidden;
+  }
+
+  /* ── CARD HEADER ── */
+  .card-head {
+    background: var(--brand);
+    padding: 1.75rem 2rem 1.5rem;
+    border-bottom: 1px solid var(--brand-dk);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-head::after {
+    content: '';
+    position: absolute;
+    right: -30px;
+    top: -30px;
+    width: 120px;
+    height: 120px;
+    background: rgba(0,0,0,0.06);
+    border-radius: 50%;
+  }
+
+  .card-head::before {
+    content: '';
+    position: absolute;
+    right: 30px;
+    top: 20px;
+    width: 60px;
+    height: 60px;
+    background: rgba(0,0,0,0.04);
+    border-radius: 50%;
+  }
+
+  .card-head h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--black);
+    letter-spacing: -0.3px;
+    margin-bottom: 5px;
+    position: relative;
+  }
+
+  .card-head p {
+    font-size: 13px;
+    color: var(--gray1);
+    line-height: 1.55;
+    max-width: 420px;
+    position: relative;
+    opacity: 0.8;
+  }
+
+  /* ── CARD BODY ── */
+  .card-body {
+    padding: 1.75rem 2rem 2rem;
+  }
+
+  /* ── UPLOAD GRID ── */
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .upload-zone {
+    border: 1.5px dashed var(--gray3);
+    border-radius: var(--radius);
+    padding: 1.1rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    user-select: none;
+    background: var(--white);
+  }
+
+  .upload-zone:hover { border-color: var(--brand-dk); background: #fafaf5; }
+  .upload-zone.has-file { border-style: solid; border-color: var(--brand-dk); background: #fdfdf6; }
+  .upload-zone.drag-over { border-color: var(--brand-dk); background: var(--brand-lt); }
+
+  .zone-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--gray3);
+    margin-bottom: 9px;
+  }
+
+  .zone-empty-icon {
+    width: 34px;
+    height: 34px;
+    background: var(--gray5);
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+
+  .zone-empty-icon svg {
+    width: 17px; height: 17px;
+    stroke: var(--gray3); fill: none;
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  .zone-title { font-size: 13px; font-weight: 600; color: var(--black); margin-bottom: 2px; }
+  .zone-hint  { font-size: 11px; color: var(--gray3); }
+
+  .file-row { display: flex; align-items: center; gap: 8px; }
+
+  .file-ic {
+    width: 30px; height: 30px;
+    background: var(--brand-lt);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .file-ic svg {
+    width: 15px; height: 15px;
+    stroke: var(--brand-dk); fill: none;
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  .file-details { flex: 1; min-width: 0; }
+  .file-name { font-size: 12px; font-weight: 600; color: var(--black); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-size { font-size: 11px; color: var(--gray3); }
+
+  .clear-btn {
+    background: none; border: none; cursor: pointer;
+    padding: 3px; border-radius: 5px;
+    color: var(--gray3); line-height: 1;
+    display: flex; align-items: center;
+    transition: color 0.1s, background 0.1s;
+  }
+  .clear-btn:hover { color: var(--black); background: var(--gray4); }
+  .clear-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+
+  /* ── SCHEMA ── */
+  .schema-card {
+    background: var(--gray5);
+    border: 1px solid var(--gray4);
+    border-radius: var(--radius);
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 16px;
+  }
+
+  .schema-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--gray3);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .schema-label svg {
+    width: 12px; height: 12px;
+    stroke: var(--gray3); fill: none;
+    stroke-width: 2; stroke-linecap: round;
+  }
+
+  .schema-flow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+
+  .badge {
+    font-size: 11px; font-weight: 700;
+    padding: 3px 9px; border-radius: 5px;
+  }
+
+  .badge-a { background: var(--brand); color: var(--gray1); }
+  .badge-b { background: var(--black); color: var(--brand); }
+  .arr  { font-size: 10px; color: var(--gray3); }
+  .dots { font-size: 13px; color: var(--gray3); padding: 0 2px; }
+
+  /* ── BUTTONS ── */
+  .merge-btn {
+    width: 100%;
+    padding: 13px;
+    border-radius: var(--radius);
+    border: none;
+    background: var(--brand);
+    color: var(--black);
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s, opacity 0.15s;
+    margin-bottom: 12px;
+    letter-spacing: 0.2px;
+  }
+
+  .merge-btn:hover:not(:disabled) { background: var(--brand-dk); }
+  .merge-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .merge-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── STATUS ── */
+  .status {
+    border-radius: var(--radius);
+    padding: 10px 13px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--gray4);
+    background: var(--gray5);
+    color: var(--gray2);
+  }
+
+  .status.processing { background: var(--brand-lt); color: var(--gray1); border-color: var(--brand-dk); }
+  .status.success { background: var(--success-bg); color: var(--success); border-color: #b5d97a; }
+  .status.error { background: var(--error-bg); color: var(--error); border-color: #f0b0b0; }
+  .status svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  .progress-wrap { height: 3px; background: var(--gray4); border-radius: 2px; margin-top: 8px; overflow: hidden; display: none; }
+  .progress-wrap.show { display: block; }
+  .progress-bar { height: 100%; background: var(--brand-dk); border-radius: 2px; transition: width 0.25s ease; }
+
+  .download-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 13px;
+    border-radius: var(--radius);
+    border: 2px solid var(--black);
+    background: var(--black);
+    color: var(--brand);
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s, color 0.15s;
+    letter-spacing: 0.2px;
+  }
+
+  .download-btn:hover { background: var(--gray1); }
+  .download-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: var(--gray4); margin: 1.5rem 0; }
+
+  .footer-note {
+    font-size: 11px;
+    color: var(--gray3);
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    line-height: 1.55;
+  }
+  .footer-note svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--black);
+    padding: 1.1rem 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .footer-brand {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--brand);
+    letter-spacing: 0.3px;
+  }
+
+  .footer-copy {
+    font-size: 11px;
+    color: var(--gray2);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 480px) {
+    .topbar { padding: 0 1.25rem; }
+    .topbar-tool { display: none; }
+    .card-body { padding: 1.25rem; }
+    .card-head { padding: 1.25rem; }
+    .upload-grid { grid-template-columns: 1fr; }
+    footer { padding: 1rem 1.25rem; flex-direction: column; align-items: flex-start; gap: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-mark">
+      <!-- Stylised "a" from ART-BUD brand -->
+      <svg viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M14 5C12.5 3.5 10 3 8 4C5.5 5.2 4 8 4.5 11C5 14 7.5 16.5 11 17C13 17.3 15 16.5 16 15L16 17" stroke="#cfd757" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M16 5L16 11C16 13.2 14.2 15 12 15" stroke="#cfd757" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <span class="logo-main">АК АРТ-БУД</span>
+      <span class="logo-sub">ТОВ</span>
+    </div>
+  </div>
+  <span class="topbar-tool">PDF Merger</span>
+</header>
+
+<!-- MAIN -->
+<main>
+  <div class="card">
+
+    <div class="card-head">
+      <h1>Об'єднання PDF-сканів</h1>
+      <p>Перший файл — звичайний порядок сторінок. Другий — відсканований задом наперед. Інструмент автоматично чергує сторінки у правильному порядку.</p>
+    </div>
+
+    <div class="card-body">
+
+      <div class="upload-grid">
+        <div class="upload-zone" id="zone-a" onclick="document.getElementById('inp-a').click()">
+          <p class="zone-label">PDF № 1</p>
+          <div id="za-empty">
+            <div class="zone-empty-icon">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            </div>
+            <p class="zone-title">Перший скан</p>
+            <p class="zone-hint">Прямий порядок</p>
+          </div>
+          <div id="za-filled" style="display:none">
+            <div class="file-row">
+              <div class="file-ic"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+              <div class="file-details">
+                <p class="file-name" id="name-a">—</p>
+                <p class="file-size" id="size-a">—</p>
+              </div>
+              <button class="clear-btn" onclick="clearFile('a',event)" title="Видалити">
+                <svg viewBox="0 0 14 14"><line x1="1" y1="1" x2="13" y2="13"/><line x1="13" y1="1" x2="1" y2="13"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="upload-zone" id="zone-b" onclick="document.getElementById('inp-b').click()">
+          <p class="zone-label">PDF № 2</p>
+          <div id="zb-empty">
+            <div class="zone-empty-icon">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            </div>
+            <p class="zone-title">Другий скан</p>
+            <p class="zone-hint">Зворотний порядок</p>
+          </div>
+          <div id="zb-filled" style="display:none">
+            <div class="file-row">
+              <div class="file-ic"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+              <div class="file-details">
+                <p class="file-name" id="name-b">—</p>
+                <p class="file-size" id="size-b">—</p>
+              </div>
+              <button class="clear-btn" onclick="clearFile('b',event)" title="Видалити">
+                <svg viewBox="0 0 14 14"><line x1="1" y1="1" x2="13" y2="13"/><line x1="13" y1="1" x2="1" y2="13"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <input type="file" id="inp-a" accept=".pdf" style="display:none" onchange="handleFile('a',this)">
+      <input type="file" id="inp-b" accept=".pdf" style="display:none" onchange="handleFile('b',this)">
+
+      <div class="schema-card">
+        <p class="schema-label">
+          <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          Алгоритм чергування сторінок
+        </p>
+        <div class="schema-flow">
+          <span class="badge badge-a">A 1</span>
+          <span class="arr">→</span>
+          <span class="badge badge-b">B остання</span>
+          <span class="arr">→</span>
+          <span class="badge badge-a">A 2</span>
+          <span class="arr">→</span>
+          <span class="badge badge-b">B передост.</span>
+          <span class="dots">···</span>
+        </div>
+      </div>
+
+      <button class="merge-btn" id="merge-btn" onclick="mergePDFs()" disabled>
+        <svg viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+        Об'єднати PDF
+      </button>
+
+      <div class="status" id="status">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="status-text">Завантажте обидва PDF-файли для початку роботи</span>
+      </div>
+
+      <div class="progress-wrap" id="prog-wrap">
+        <div class="progress-bar" id="prog-bar" style="width:0%"></div>
+      </div>
+
+      <button class="download-btn" id="dl-btn" onclick="downloadResult()">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Завантажити результат
+      </button>
+
+      <div class="divider"></div>
+
+      <p class="footer-note">
+        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Файли обробляються локально у вашому браузері — жодні дані не передаються на зовнішні сервери. Використовується бібліотека pdf-lib.
+      </p>
+
+    </div>
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-brand">ТОВ «АК АРТ-БУД»</span>
+  <span class="footer-copy">Внутрішній інструмент · PDF Merger</span>
+</footer>
+
+<script>
+const S = { a: null, b: null, result: null };
+
+function fmt(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+
+const ICONS = {
+  idle: '<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+  processing: '<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;animation:spin 1s linear infinite"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>',
+  success: '<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+  error: '<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+};
+
+function setStatus(type, text) {
+  const el = document.getElementById('status');
+  el.className = 'status ' + (type !== 'idle' ? type : '');
+  el.innerHTML = ICONS[type] + '<span>' + text + '</span>';
+}
+
+function setProgress(pct) {
+  const wrap = document.getElementById('prog-wrap');
+  const bar  = document.getElementById('prog-bar');
+  if (pct > 0) { wrap.classList.add('show'); bar.style.width = pct + '%'; }
+  else { wrap.classList.remove('show'); bar.style.width = '0%'; }
+}
+
+function handleFile(id, input) {
+  const file = input.files[0]; if (!file) return;
+  S[id] = file;
+  document.getElementById('z'+id+'-empty').style.display = 'none';
+  document.getElementById('z'+id+'-filled').style.display = 'block';
+  document.getElementById('zone-'+id).classList.add('has-file');
+  document.getElementById('name-'+id).textContent = file.name;
+  document.getElementById('size-'+id).textContent = fmt(file.size);
+  checkReady();
+}
+
+function clearFile(id, e) {
+  e.stopPropagation();
+  S[id] = null; S.result = null;
+  document.getElementById('z'+id+'-empty').style.display = 'block';
+  document.getElementById('z'+id+'-filled').style.display = 'none';
+  document.getElementById('zone-'+id).classList.remove('has-file');
+  document.getElementById('inp-'+id).value = '';
+  document.getElementById('dl-btn').style.display = 'none';
+  setStatus('idle', 'Завантажте обидва PDF-файли для початку роботи');
+  setProgress(0);
+  checkReady();
+}
+
+function checkReady() {
+  document.getElementById('merge-btn').disabled = !(S.a && S.b);
+}
+
+function readFile(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.readAsArrayBuffer(file);
+  });
+}
+
+async function mergePDFs() {
+  const btn = document.getElementById('merge-btn');
+  btn.disabled = true;
+  document.getElementById('dl-btn').style.display = 'none';
+  S.result = null;
+  setStatus('processing', 'Читання файлів...');
+  setProgress(10);
+
+  try {
+    const { PDFDocument } = PDFLib;
+    const [bufA, bufB] = await Promise.all([readFile(S.a), readFile(S.b)]);
+    setProgress(30);
+    setStatus('processing', 'Завантаження документів...');
+
+    const [docA, docB] = await Promise.all([PDFDocument.load(bufA), PDFDocument.load(bufB)]);
+    setProgress(55);
+
+    const pA = docA.getPageCount(), pB = docB.getPageCount();
+    const total = Math.max(pA, pB);
+    setStatus('processing', 'Чергування сторінок: ' + pA + ' + ' + pB + '...');
+
+    const merged = await PDFDocument.create();
+    const cpA = await merged.copyPages(docA, docA.getPageIndices());
+    const cpB = await merged.copyPages(docB, docB.getPageIndices());
+    setProgress(72);
+
+    for (let i = 0; i < total; i++) {
+      if (i < pA) merged.addPage(cpA[i]);
+      const bi = pB - 1 - i;
+      if (bi >= 0) merged.addPage(cpB[bi]);
+    }
+
+    setProgress(88);
+    setStatus('processing', 'Збереження PDF...');
+    const bytes = await merged.save();
+    S.result = bytes;
+    setProgress(100);
+    setStatus('success', "Готово! Об'єднано " + (pA + pB) + ' сторінок.');
+    const dlBtn = document.getElementById('dl-btn');
+    dlBtn.style.display = 'flex';
+    setTimeout(() => setProgress(0), 700);
+  } catch (err) {
+    setStatus('error', 'Помилка: ' + (err.message || 'Не вдалося обробити файли'));
+    setProgress(0);
+  }
+
+  btn.disabled = false;
+  checkReady();
+}
+
+function downloadResult() {
+  if (!S.result) return;
+  const blob = new Blob([S.result], { type: 'application/pdf' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = ((S.a?.name || 'file').replace(/\.pdf$/i, '')) + '_merged.pdf';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+['a','b'].forEach(id => {
+  const zone = document.getElementById('zone-'+id);
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') {
+      S[id] = file;
+      document.getElementById('z'+id+'-empty').style.display = 'none';
+      document.getElementById('z'+id+'-filled').style.display = 'block';
+      zone.classList.add('has-file');
+      document.getElementById('name-'+id).textContent = file.name;
+      document.getElementById('size-'+id).textContent = fmt(file.size);
+      checkReady();
+    }
+  });
+});
+</script>
+</body>
+</html>
